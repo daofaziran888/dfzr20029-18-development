@@ -1,32 +1,87 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#166554"><title>网络舆情智能预警平台</title><link rel="stylesheet" href="./desk.css">
-</head><body><main><header><a href="/source">业务模块</a><h1>网络舆情智能预警平台</h1><p>输入一条反馈，核对相近样本，复核后用于后续分类。</p></header>
-<output id="status" aria-live="polite"></output><section>
-  <h2>分析反馈</h2>
-  <form id="form">
-    <label
-      >用户原文<textarea
-        id="message"
-        minlength="2"
-        maxlength="1500"
-        required
-        placeholder="例如：登录页面收不到验证码"
-      ></textarea></label
-    ><button>预测主题</button>
-  </form>
-</section>
-<section id="result" hidden>
-  <h2>本条判断</h2>
-  <p id="prediction"></p>
-  <p id="example"></p>
-  <form id="review">
-    <label>人工确认的主题<select id="label"></select></label
-    ><button>保存复核</button>
-  </form>
-</section>
-<section>
-  <h2>近期反馈</h2>
-  <div id="items"></div>
-</section>
-</main><script type="module" src="./main.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#166554">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23166554'/%3E%3Cpath d='M3 8h2l1.5-3 2 6L10 8h3' stroke='white' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>网络舆情智能预警平台 · 近期复核台</title>
+<link rel="stylesheet" href="./desk.css">
+</head>
+<body>
+<main>
+  <header class="desk-header">
+    <nav class="desk-top-links" aria-label="平台导航">
+      <a href="/">运营概览</a>
+      <a href="/feedback">标注反馈工作台</a>
+      <a href="/review">人工研判工作台</a>
+      <a href="/source">业务模块</a>
+    </nav>
+    <h1>网络舆情智能预警平台</h1>
+    <p>输入一条反馈，核对相近样本，复核后用于后续分类。近期反馈可全程用键盘接续办理，编号在列表与复核面板之间保持一致。</p>
+    <p class="window-line">
+      当前办理窗口：<strong id="window-badge" data-testid="window-badge">—</strong>
+      <span class="window-hint">（每个浏览器窗口只接续自己领过的编号）</span>
+    </p>
+  </header>
+
+  <output id="status" aria-live="polite" data-testid="status"></output>
+
+  <section aria-labelledby="predict-title">
+    <h2 id="predict-title">分析反馈</h2>
+    <form id="form">
+      <label>用户原文
+        <textarea id="message" minlength="2" maxlength="1500" required placeholder="例如：登录页面收不到验证码" data-testid="message"></textarea>
+      </label>
+      <button type="submit" data-testid="predict-submit">预测主题</button>
+    </form>
+  </section>
+
+  <section id="result" hidden aria-labelledby="panel-title" data-testid="review-panel">
+    <h2 id="panel-title">本条判断</h2>
+    <p id="panel-id" class="panel-id" data-testid="panel-id"></p>
+    <p id="prediction"></p>
+    <p id="example"></p>
+    <form id="review" aria-label="人工复核">
+      <label>人工确认的主题
+        <select id="label" data-testid="label-select"></select>
+      </label>
+      <label class="partial-field" id="partial-field">
+        <span class="partial-check">
+          <input type="checkbox" id="partial-mode" data-testid="partial-mode">
+          <span>部分签认：确认原判断，同时拆分「仍待补的来源」余项</span>
+        </span>
+      </label>
+      <label class="remainder-note-field" id="remainder-note-field" hidden>
+        仍待补的来源说明（可选，会随余项保留补办凭据）
+        <input id="remainder-note" type="text" maxlength="200" placeholder="例如：需补充信源链接与发布时间" data-testid="remainder-note">
+      </label>
+      <div class="review-actions">
+        <button type="submit" id="save-review" class="primary" data-testid="save-review">保存复核</button>
+        <span id="review-busy" class="busy-hint" hidden>正在签回…</span>
+      </div>
+    </form>
+  </section>
+
+  <section id="queue-section" hidden aria-labelledby="queue-title" data-testid="queue-panel">
+    <h2 id="queue-title">待接续凭据</h2>
+    <p class="queue-hint">本窗口此前按下、尚未送达或已移交流转的办理凭据；选择一笔接续，键盘提交只作用于当前编号。</p>
+    <div id="queue-items" class="queue-list" data-testid="queue-items"></div>
+  </section>
+
+  <section aria-labelledby="recent-title">
+    <div class="recent-head">
+      <h2 id="recent-title">近期反馈</h2>
+      <button type="button" id="refresh-recent" class="secondary" data-testid="refresh-recent">刷新近期反馈</button>
+    </div>
+    <div id="list-error" class="list-error" hidden role="alert" data-testid="list-error">
+      <span id="list-error-text" data-testid="list-error-text"></span>
+      <button type="button" id="reload-recent" class="secondary" data-testid="reload-recent">重新加载</button>
+    </div>
+    <div id="items" class="recent-list" data-testid="recent-list" aria-label="近期反馈列表"></div>
+    <p id="list-meta" class="list-meta" data-testid="list-meta"></p>
+  </section>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
